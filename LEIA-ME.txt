@@ -1,22 +1,55 @@
-TAXÍMETRO PARTICULAR GPS — ARQUIVOS PARA PUBLICAÇÃO
 
-Conteúdo:
-- index.html: tela do aplicativo
-- app.js: GPS, tarifas, histórico e geração do PIX
-- manifest.webmanifest e ícones: instalação como PWA
-- sw.js: cache básico para abertura posterior
+const CACHE = 'taximetro-gps-v2';
 
-COMO TESTAR NO IPHONE
-1. Publique TODOS os arquivos desta pasta em um serviço de hospedagem estática que forneça HTTPS.
-2. Abra o endereço HTTPS no Safari do iPhone.
-3. Toque em Compartilhar > Adicionar à Tela de Início.
-4. Abra o ícone criado e permita a localização.
-5. Cadastre chave PIX aleatória, nome do titular e cidade no próprio aparelho.
+const FILES = [
+  './',
+  './index.html',
+  './app.js',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png'
+];
 
-IMPORTANTE
-- Este ZIP não é um link público nem está hospedado. É o pacote para publicar.
-- O GPS do navegador pode ser suspenso pelo iOS quando a tela bloqueia ou o app fica em segundo plano. Para GPS contínuo confiável, será necessário um app nativo iOS.
-- O QR PIX é montado localmente com chave, recebedor, cidade e valor final. Teste com valor pequeno e confira nome/valor no app do banco. A geração do QR não confirma recebimento.
-- A biblioteca de QR Code é carregada por CDN (internet necessária na primeira geração).
-- Dados locais ficam no navegador/aparelho; limpar dados do Safari pode apagá-los. Faça backup do histórico se necessário.
-- Teste a precisão de GPS e o cálculo de paradas em trajetos conhecidos antes de usar com passageiros.
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE).then(cache => cache.addAll(FILES))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys.filter(key => key !== CACHE)
+          .map(key => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then(response => {
+        if (
+          response.ok &&
+          new URL(event.request.url).origin === self.location.origin
+        ) {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache =>
+            cache.put(event.request, copy)
+          );
+        }
+        return response;
+      })
+      .catch(() =>
+        caches.match(event.request).then(cached =>
+          cached || caches.match('./index.html')
+        )
+      )
+  );
+});
