@@ -1,78 +1,300 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0b">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Taxímetro Premium">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>Taxímetro Particular Premium</title>
-<style>
-:root{color-scheme:dark;--bg:#0b0b0b;--panel:#171717;--panel2:#222;--line:#393226;--gold:#d6b15d;--gold2:#f0d58e;--text:#f7f4ec;--muted:#aaa49a;--red:#a93636;--green:#b99748}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,BlinkMacSystemFont,sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
-button,input{font:inherit}button{border:0;border-radius:12px;padding:13px 12px;font-weight:750;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
-main{max-width:650px;margin:auto;padding:12px 0 32px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}.brand{display:flex;align-items:center;gap:11px}.brandmark{width:43px;height:43px;border:1px solid #6c562b;border-radius:13px;display:grid;place-items:center;color:var(--gold2);font-size:23px;background:#211b10}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--gold)}h1{font-size:19px;margin:1px 0}.pill{font-size:10px;font-weight:800;letter-spacing:.6px;border:1px solid #65512c;color:var(--gold2);border-radius:30px;padding:8px 10px;background:#211b10}
-.iconbtn{width:43px;height:43px;padding:0;background:#1b1b1b;border:1px solid var(--line);color:var(--gold2);font-size:21px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0}.hero{background:linear-gradient(145deg,#211b10,#121212 70%);text-align:center;padding:22px 14px}.hero .label{font-size:11px;letter-spacing:1.5px;color:var(--muted)}.amount{font-size:clamp(43px,12vw,66px);font-weight:850;letter-spacing:-2px;color:var(--gold2);font-variant-numeric:tabular-nums;margin:4px 0}.sub{font-size:12px;color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.metric{background:#202020;border:1px solid #34302a;padding:13px;border-radius:13px;min-width:0}.metric span{font-size:10px;letter-spacing:.7px;color:var(--gold)}.metric strong{display:block;font-size:23px;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.section-title{font-weight:800;font-size:15px;margin-bottom:12px}.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:13px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.wide{grid-column:1/-1}.gold{background:linear-gradient(135deg,#f0d58e,#b58b39);color:#17130a}.darkbtn{background:#252525;color:var(--gold2);border:1px solid #55472c}.red{background:var(--red);color:white}.notice{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 2px}.hidden{display:none!important}
-label{display:block;font-size:12px;color:var(--muted);margin:10px 0}input{display:block;width:100%;margin-top:6px;background:#0e0e0e;border:1px solid #494033;border-radius:10px;padding:12px;color:var(--text);min-width:0;outline:none}input:focus{border-color:var(--gold)}.fieldgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.history-item{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #302b23;font-size:12px}.history-item strong{color:var(--gold2);white-space:nowrap}.empty{text-align:center;color:var(--muted);padding:20px 8px;font-size:13px}
-#qr{background:#fff;padding:10px;border-radius:12px;width:240px;min-height:240px;display:flex;align-items:center;justify-content:center;margin:12px auto;color:#111}#qr img,#qr canvas{max-width:100%;height:auto}.total{font-size:25px;color:var(--gold2)}
-.view{display:none}.view.active{display:block}.drawer-backdrop{position:fixed;inset:0;background:#000b;z-index:20;opacity:0;pointer-events:none;transition:.2s}.drawer{position:fixed;z-index:21;left:0;top:0;bottom:0;width:min(310px,86vw);background:#141414;border-right:1px solid #55472c;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-105%);transition:.22s;display:flex;flex-direction:column;gap:8px}.drawer.open{transform:translateX(0)}.drawer-backdrop.open{opacity:1;pointer-events:auto}.drawer-head{padding:8px 4px 18px;border-bottom:1px solid var(--line);margin-bottom:8px}.navbtn{width:100%;text-align:left;background:transparent;color:#e9e3d5;padding:14px 12px;border:1px solid transparent}.navbtn.active,.navbtn:active{background:#292214;border-color:#594729;color:var(--gold2)}.navbtn span{display:inline-block;width:28px;color:var(--gold)}.drawer-foot{margin-top:auto;color:var(--muted);font-size:11px;padding:10px 4px}.toast{padding:10px 12px;border-radius:10px;background:#292214;color:var(--gold2);font-size:12px;margin:10px 0;display:none}.toast.show{display:block}
-@media(max-width:390px){body{padding-left:10px;padding-right:10px}.metric strong{font-size:20px}.fieldgrid{grid-template-columns:1fr}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Taxímetro Premium">
+  <title>Taxímetro Premium</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg:#090909;
+      --panel:#151515;
+      --panel2:#1d1d1d;
+      --gold:#d6ad55;
+      --gold2:#f2d58a;
+      --text:#f7f4ed;
+      --muted:#99958b;
+      --line:#302b20;
+      --green:#39c786;
+      --red:#e45e5e;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      min-height:100vh;
+      padding-bottom:env(safe-area-inset-bottom);
+    }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .topbar {
+      position:sticky;top:0;z-index:5;
+      display:flex;align-items:center;gap:14px;
+      padding:16px 18px;
+      background:rgba(9,9,9,.96);
+      border-bottom:1px solid var(--line);
+    }
+    .menu-btn {
+      border:1px solid var(--line);background:var(--panel);
+      color:var(--gold);border-radius:12px;padding:10px 13px;
+      font-size:20px;
+    }
+    .brand { flex:1; }
+    .brand strong { display:block;color:var(--gold2);letter-spacing:1.5px;font-size:15px; }
+    .brand small { color:var(--muted);font-size:11px;letter-spacing:1px; }
+    .gps-pill {
+      border:1px solid var(--line);border-radius:20px;
+      padding:7px 10px;color:var(--muted);font-size:11px;
+    }
+    .gps-pill.on { color:var(--green);border-color:#285c45; }
+    main { max-width:650px;margin:auto;padding:18px; }
+    .page { display:none; }
+    .page.active { display:block; }
+    .welcome { margin:10px 0 20px; }
+    .welcome h1 { margin:0 0 5px;font-size:25px; }
+    .welcome p { margin:0;color:var(--muted);font-size:13px; }
+    .card {
+      background:linear-gradient(145deg,#1b1b1b,#111);
+      border:1px solid var(--line);border-radius:20px;
+      padding:19px;margin-bottom:15px;
+      box-shadow:0 12px 35px rgba(0,0,0,.22);
+    }
+    .fare-label { color:var(--muted);font-size:12px;letter-spacing:1.5px;text-transform:uppercase; }
+    .fare {
+      color:var(--gold2);font-size:54px;font-weight:750;
+      letter-spacing:-2px;margin:7px 0 16px;
+      font-variant-numeric:tabular-nums;
+    }
+    .stats { display:grid;grid-template-columns:repeat(3,1fr);gap:9px; }
+    .stat {
+      background:#101010;border:1px solid #29251d;
+      border-radius:13px;padding:12px 8px;text-align:center;
+    }
+    .stat strong { display:block;font-size:17px;color:var(--gold2); }
+    .stat span { display:block;font-size:10px;color:var(--muted);margin-top:5px; }
+    .section-title { color:var(--gold2);font-size:14px;margin:0 0 13px; }
+    .actions { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+    .btn {
+      border:0;border-radius:13px;padding:15px 12px;
+      font-weight:700;transition:.15s;
+    }
+    .btn:disabled { opacity:.35;cursor:not-allowed; }
+    .btn-gold { background:linear-gradient(135deg,var(--gold2),var(--gold));color:#17120a; }
+    .btn-dark { background:#252525;border:1px solid #39332a;color:var(--text); }
+    .btn-red { background:#492020;color:#ffdada;border:1px solid #713333; }
+    .btn-wide { width:100%;margin-top:10px; }
+    .hint { color:var(--muted);font-size:12px;line-height:1.5;margin:12px 2px 0; }
+    .field { margin:13px 0; }
+    .field label { display:block;color:var(--muted);font-size:12px;margin-bottom:7px; }
+    .field input {
+      width:100%;background:#0d0d0d;border:1px solid #383126;
+      color:var(--text);border-radius:11px;padding:13px;
+      outline:none;
+    }
+    .field input:focus { border-color:var(--gold); }
+    .field input:disabled { opacity:.5; }
+    .row-fields { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+    .list-item {
+      padding:14px 0;border-bottom:1px solid var(--line);
+      display:flex;justify-content:space-between;gap:12px;align-items:center;
+    }
+    .list-item:last-child { border-bottom:0; }
+    .list-item strong { display:block;font-size:14px; }
+    .list-item small { display:block;color:var(--muted);font-size:11px;margin-top:5px; }
+    .list-item b { color:var(--gold2);white-space:nowrap; }
+    .empty { color:var(--muted);text-align:center;padding:25px 10px;font-size:13px; }
+    .drawer-backdrop {
+      display:none;position:fixed;inset:0;background:#000b;z-index:9;
+    }
+    .drawer-backdrop.open { display:block; }
+    .drawer {
+      position:fixed;top:0;bottom:0;left:0;z-index:10;
+      width:min(300px,85vw);background:#111;
+      border-right:1px solid var(--line);
+      padding:25px 18px;transform:translateX(-105%);
+      transition:transform .22s ease;
+    }
+    .drawer.open { transform:translateX(0); }
+    .drawer-head { padding:18px 8px 25px;border-bottom:1px solid var(--line);margin-bottom:15px; }
+    .drawer-head strong { color:var(--gold2);font-size:17px;letter-spacing:1px; }
+    .drawer-head small { display:block;color:var(--muted);margin-top:6px; }
+    .nav-btn {
+      display:block;width:100%;text-align:left;
+      border:0;background:transparent;color:var(--text);
+      padding:15px 12px;border-radius:11px;margin:4px 0;
+    }
+    .nav-btn.active,.nav-btn:active { background:#292316;color:var(--gold2); }
+    .notice {
+      background:#211c10;border:1px solid #594824;color:#e9d7a7;
+      border-radius:12px;padding:12px;font-size:12px;line-height:1.5;
+    }
+    .switch-row { display:flex;justify-content:space-between;align-items:center;gap:15px; }
+    .muted { color:var(--muted); }
+    #pixQr { display:flex;justify-content:center;background:white;padding:12px;border-radius:12px;width:max-content;margin:15px auto; }
+    #pixQr img,#pixQr canvas { display:block; }
+    .toast {
+      position:fixed;bottom:25px;left:50%;transform:translateX(-50%);
+      background:#27231a;border:1px solid var(--gold);color:var(--gold2);
+      border-radius:12px;padding:12px 17px;z-index:20;
+      font-size:13px;max-width:90%;text-align:center;
+      opacity:0;pointer-events:none;transition:opacity .2s;
+    }
+    .toast.show { opacity:1; }
+    @media(max-width:390px) {
+      main { padding:13px; }
+      .fare { font-size:47px; }
+      .stats { gap:6px; }
+      .stat { padding:10px 4px; }
+      .stat strong { font-size:15px; }
+    }
+  </style>
 </head>
 <body>
-<div class="drawer-backdrop" id="backdrop"></div>
-<aside class="drawer" id="drawer" aria-label="Menu principal">
- <div class="drawer-head"><div class="brand"><div class="brandmark">🚕</div><div><div class="eyebrow">TAXÍMETRO PARTICULAR</div><b>PREMIUM</b></div></div></div>
- <button class="navbtn active" data-view="dashboard"><span>▦</span> Painel principal</button>
- <button class="navbtn" data-view="historyView"><span>◷</span> Histórico de corridas</button>
- <button class="navbtn" data-view="settingsView"><span>⚙</span> Configurações</button>
- <button class="navbtn" data-view="alertsView"><span>♢</span> Notificações e alertas</button>
- <div class="drawer-foot">Versão 2.0 · Preto &amp; dourado</div>
-</aside>
-<main>
-<header class="top">
- <div class="brand"><button id="menuBtn" class="iconbtn" aria-label="Abrir menu">☰</button><div><div class="eyebrow">CORRIDAS PARTICULARES</div><h1>Taxímetro Premium</h1></div></div>
- <span id="status" class="pill">PRONTO</span>
-</header>
-<div id="toast" class="toast" role="status"></div>
+  <header class="topbar">
+    <button class="menu-btn" id="menuOpen" aria-label="Abrir menu">☰</button>
+    <div class="brand">
+      <strong>TAXÍMETRO PREMIUM</strong>
+      <small>CONTROLE DE CORRIDAS</small>
+    </div>
+    <span class="gps-pill" id="gpsStatus">GPS desligado</span>
+  </header>
 
-<section id="dashboard" class="view active">
- <section class="card hero"><div class="label">VALOR ATUAL DA CORRIDA</div><div class="amount" id="fare">R$ 0,00</div><div id="substatus" class="sub">Aguardando início</div></section>
- <section class="grid">
-  <div class="metric"><span>📍 DISTÂNCIA</span><strong id="distance">0,00 km</strong></div>
-  <div class="metric"><span>⚡ VELOCIDADE</span><strong id="speed">-- km/h</strong></div>
-  <div class="metric"><span>⏱️ DURAÇÃO</span><strong id="duration">00:00:00</strong></div>
-  <div class="metric"><span>🛑 TEMPO PARADO</span><strong id="waittime">00:00</strong></div>
- </section>
- <section class="card"><div class="row"><span class="muted">Valor da espera</span><strong id="waitfare">R$ 0,00</strong></div><div class="row"><span class="muted">Início</span><strong id="starttime">--:--:--</strong></div><div class="row"><span class="muted">Término</span><strong id="endtime">--:--:--</strong></div><div class="row"><span class="muted">GPS</span><strong id="gpsstate">Desconectado</strong></div></section>
- <div class="actions"><button id="start" class="gold wide">▶ INICIAR CORRIDA</button><button id="pause" class="darkbtn" disabled>Ⅱ PAUSAR</button><button id="finish" class="red" disabled>■ FINALIZAR</button></div>
- <p id="notice" class="notice" role="status">O GPS requer HTTPS e permissão de localização. Mantenha o Safari aberto durante a corrida para melhor continuidade.</p>
-</section>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <strong>TAXÍMETRO PREMIUM</strong>
+      <small>Seu controle de corridas</small>
+    </div>
+    <button class="nav-btn active" data-page="dashboard">⌂ &nbsp; Painel principal</button>
+    <button class="nav-btn" data-page="history">▤ &nbsp; Histórico de corridas</button>
+    <button class="nav-btn" data-page="settings">⚙ &nbsp; Configurações</button>
+    <button class="nav-btn" data-page="notifications">♧ &nbsp; Notificações</button>
+  </aside>
 
-<section id="historyView" class="view">
- <section class="card"><div class="section-title">Histórico de corridas</div><div class="grid"><div class="metric"><span>CORRIDAS</span><strong id="hcount">0</strong></div><div class="metric"><span>TOTAL ACUMULADO</span><strong id="htotal">R$ 0,00</strong></div></div><div id="history" style="margin-top:10px"><div class="empty">Nenhuma corrida registrada.</div></div><button id="clearhistory" class="darkbtn wide" style="width:100%;margin-top:12px">Limpar histórico</button></section>
-</section>
+  <main>
+    <section class="page active" id="page-dashboard">
+      <div class="welcome">
+        <h1>Olá! 👋</h1>
+        <p>Acompanhe sua corrida em tempo real.</p>
+      </div>
 
-<section id="settingsView" class="view">
- <section class="card"><div class="section-title">Tarifas da corrida</div><div class="fieldgrid"><label>Valor por km (R$)<input id="kmrate" type="number" min="0" step=".01" value="3.00"></label><label>Espera por minuto (R$)<input id="waitrate" type="number" min="0" step=".01" value="0.00"></label></div><p class="notice">A espera é calculada quando a velocidade estimada fica abaixo de aproximadamente 3,6 km/h. Defina as tarifas antes de iniciar.</p></section>
- <section class="card"><div class="section-title">🔐 Minha chave PIX</div><p class="notice">Seus dados PIX ficam salvos neste navegador. A chave não é enviada para esta conversa. O QR Code é gerado no aparelho ao finalizar a corrida.</p><label>Chave PIX aleatória<input id="pixkey" type="password" autocomplete="off" placeholder="Digite sua chave aleatória"></label><label>Nome do titular<input id="pixname" maxlength="25" placeholder="Nome do recebedor"></label><label>Cidade do titular<input id="pixcity" maxlength="15" placeholder="Ex.: CAMPINAS"></label><button id="savepix" class="gold" style="width:100%;margin-top:8px">SALVAR DADOS PIX</button><div id="pixsaved" class="notice">PIX ainda não cadastrado.</div></section>
- <section class="card"><div class="section-title">Privacidade e armazenamento</div><p class="notice">Tarifas, chave PIX e histórico ficam no armazenamento local deste navegador. Limpar os dados do Safari pode apagar essas informações. Faça uma cópia dos dados importantes antes de limpar o navegador.</p></section>
-</section>
+      <div class="card">
+        <div class="fare-label">Valor da corrida</div>
+        <div class="fare" id="fare">R$ 0,00</div>
+        <div class="stats">
+          <div class="stat"><strong id="distance">0,00 km</strong><span>Distância</span></div>
+          <div class="stat"><strong id="timer">00:00:00</strong><span>Tempo</span></div>
+          <div class="stat"><strong id="speed">0 km/h</strong><span>Velocidade</span></div>
+        </div>
+      </div>
 
-<section id="alertsView" class="view">
- <section class="card"><div class="section-title">Notificações e alertas</div><p class="notice">Os avisos abaixo funcionam enquanto o aplicativo estiver aberto. No Safari, alertas e GPS podem ser suspensos quando a página fica em segundo plano ou a tela é bloqueada.</p><label><input id="alertGps" type="checkbox" checked style="display:inline;width:auto;margin-right:8px"> Avisar quando o GPS perder o sinal</label><label><input id="alertWait" type="checkbox" checked style="display:inline;width:auto;margin-right:8px"> Avisar quando entrar em tempo de espera</label><button id="notifyBtn" class="darkbtn" style="width:100%;margin-top:8px">ATIVAR NOTIFICAÇÕES DO APARELHO</button><p id="notifyStatus" class="notice">Notificações do aparelho dependem do suporte e das permissões do iPhone.</p></section>
-</section>
+      <div class="card">
+        <h2 class="section-title">Resumo da corrida</h2>
+        <div class="list-item"><span class="muted">Valor por km</span><b id="rateKmLabel">R$ 0,00</b></div>
+        <div class="list-item"><span class="muted">Tempo de espera</span><b id="waitTime">00:00</b></div>
+        <div class="list-item"><span class="muted">Valor da espera</span><b id="waitFare">R$ 0,00</b></div>
+        <div class="list-item"><span class="muted">Status</span><b id="tripStatus">Aguardando início</b></div>
+      </div>
 
-<section id="receipt" class="card hidden">
- <div class="section-title">✓ Corrida finalizada</div>
- <div class="row"><span class="muted">Distância</span><strong id="r-distance"></strong></div><div class="row"><span class="muted">Duração</span><strong id="r-duration"></strong></div><div class="row"><span class="muted">Tempo parado</span><strong id="r-wait"></strong></div><div class="row"><span class="muted">Tarifa por km</span><strong id="r-kmrate"></strong></div><div class="row"><span class="muted">Adicional de espera</span><strong id="r-waitfare"></strong></div><div class="row" style="border-top:1px solid var(--line);padding-top:12px"><b>TOTAL</b><strong id="r-total" class="total"></strong></div>
- <div style="text-align:center;margin-top:14px"><b>Pagamento via PIX</b><div id="qr">QR Code será gerado aqui</div><p id="qrmsg" class="notice"></p></div><button id="copy" class="gold" style="width:100%;margin-top:8px" disabled>COPIAR PIX COPIA E COLA</button><button id="share" class="darkbtn" style="width:100%;margin-top:8px">COMPARTILHAR RESUMO</button><button id="newtrip" class="darkbtn" style="width:100%;margin-top:8px">NOVA CORRIDA</button>
-</section>
-<p class="notice" style="text-align:center">Ferramenta de cálculo para corridas particulares. O QR Code não confirma pagamento: confira o recebimento no aplicativo do banco.</p>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="app.js"></script>
-</body></html>
+      <div class="card">
+        <h2 class="section-title">Controle da corrida</h2>
+        <div class="actions">
+          <button class="btn btn-gold" id="startBtn">▶ Iniciar corrida</button>
+          <button class="btn btn-dark" id="pauseBtn" disabled>Ⅱ Pausar</button>
+        </div>
+        <button class="btn btn-red btn-wide" id="finishBtn" disabled>■ Finalizar corrida</button>
+        <p class="hint">Mantenha o GPS permitido durante a corrida. O Safari pode suspender o GPS quando o iPhone bloqueia a tela; não há garantia de rastreamento contínuo em segundo plano.</p>
+      </div>
+    </section>
+
+    <section class="page" id="page-history">
+      <div class="welcome">
+        <h1>Histórico</h1>
+        <p>Consulte suas corridas finalizadas.</p>
+      </div>
+      <div class="card">
+        <div class="switch-row">
+          <h2 class="section-title">Corridas registradas</h2>
+          <button class="btn btn-dark" id="exportHistoryBtn" style="padding:9px 11px;font-size:11px">Exportar</button>
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="welcome">
+        <h1>Configurações</h1>
+        <p>Personalize tarifas e dados do PIX.</p>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Tarifas</h2>
+        <div class="row-fields">
+          <div class="field">
+            <label for="rateKm">Valor por quilômetro (R$)</label>
+            <input id="rateKm" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 3,50">
+          </div>
+          <div class="field">
+            <label for="rateWait">Espera por minuto (R$)</label>
+            <input id="rateWait" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 0,50">
+          </div>
+        </div>
+        <button class="btn btn-gold btn-wide" id="saveRatesBtn">Salvar tarifas</button>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Recebimento via PIX</h2>
+        <div class="notice">Cadastre sua chave diretamente neste aparelho. Ela não precisa ser enviada para ninguém.</div>
+        <div class="field">
+          <label for="pixName">Nome do recebedor</label>
+          <input id="pixName" type="text" maxlength="25" placeholder="Nome que aparece no PIX">
+        </div>
+        <div class="field">
+          <label for="pixCity">Cidade</label>
+          <input id="pixCity" type="text" maxlength="15" placeholder="Sua cidade">
+        </div>
+        <div class="field">
+          <label for="pixKey">Chave PIX aleatória</label>
+          <input id="pixKey" type="password" autocomplete="off" placeholder="Digite sua chave PIX">
+        </div>
+        <button class="btn btn-gold btn-wide" id="savePixBtn">Salvar chave PIX</button>
+        <p class="hint" id="pixSavedStatus">A chave salva fica armazenada neste navegador.</p>
+      </div>
+    </section>
+
+    <section class="page" id="page-notifications">
+      <div class="welcome">
+        <h1>Notificações</h1>
+        <p>Alertas e permissões do aplicativo.</p>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Alertas do taxímetro</h2>
+        <div class="switch-row">
+          <div>
+            <strong>Notificações do navegador</strong>
+            <p class="hint">Permite que o navegador envie alertas quando suportado.</p>
+          </div>
+          <button class="btn btn-gold" id="enableNotificationsBtn" style="white-space:nowrap">Ativar</button>
+        </div>
+        <p class="hint" id="notificationStatus">Permissão ainda não solicitada.</p>
+      </div>
+      <div class="card">
+        <h2 class="section-title">GPS e funcionamento</h2>
+        <p class="hint">Para melhores resultados, permita o acesso à localização enquanto usa o aplicativo e mantenha o Safari aberto durante a corrida. O iOS pode suspender páginas em segundo plano e limitar a localização com a tela bloqueada.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
