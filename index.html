@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Taxímetro GPS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Taxímetro Particular GPS</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2934;--panel2:#253744;--text:#f5f7fa;--muted:#aebbc5;--green:#16a36b;--red:#c44747;--line:#344653}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+main{max-width:620px;margin:auto;padding:18px 0 30px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--muted)}h1{font-size:22px;margin:2px 0}.pill{background:var(--panel2);padding:8px 11px;border-radius:30px;font-size:11px;font-weight:800}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0}.amount{text-align:center;background:#0c141a}.amount .value{font-size:clamp(44px,12vw,65px);font-weight:850;letter-spacing:-2px;color:#55e0a8;font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.small{font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.metric{background:var(--panel2);padding:12px;border-radius:12px;min-width:0}.metric strong{display:block;font-size:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric span{font-size:11px;color:var(--muted)}
+label{display:block;font-size:13px;color:var(--muted)}input{display:block;width:100%;margin-top:5px;background:#101820;border:1px solid var(--line);border-radius:10px;padding:12px;color:white;font:inherit;min-width:0}
+button{border:0;border-radius:12px;padding:14px 12px;font:700 14px system-ui;cursor:pointer}button:disabled{opacity:.4}.green{background:var(--green);color:white}.red{background:var(--red);color:white}.secondary{background:var(--panel2);color:white;border:1px solid var(--line)}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.wide{grid-column:1/-1}.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px}.hidden{display:none!important}#qr{background:white;padding:10px;border-radius:12px;min-width:220px;min-height:220px;display:flex;align-items:center;justify-content:center;color:#111;margin:auto}#qr img,#qr canvas{max-width:100%;height:auto}.history-item{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.notice{font-size:12px;color:var(--muted);line-height:1.45}.total{font-size:25px;font-weight:850}.center{text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><div class="eyebrow">CORRIDAS PARTICULARES</div><h1>🚕 TAXÍMETRO GPS</h1></div><span id="status" class="pill">PRONTO</span></header>
+<section class="card amount"><div class="small muted">VALOR ATUAL DA CORRIDA</div><div class="value" id="fare">R$ 0,00</div><div id="substatus" class="small muted">Aguardando início</div></section>
+<section class="grid">
+ <div class="metric"><span>📍 DISTÂNCIA</span><strong id="distance">0,00 km</strong></div>
+ <div class="metric"><span>⏱️ DURAÇÃO</span><strong id="duration">00:00:00</strong></div>
+ <div class="metric"><span>🛑 TEMPO PARADO</span><strong id="waittime">00:00</strong></div>
+ <div class="metric"><span>💵 VALOR DA ESPERA</span><strong id="waitfare">R$ 0,00</strong></div>
+</section>
+<section class="card">
+ <b>Configuração de tarifas</b><div class="grid" style="margin-top:12px">
+ <label>Valor por km (R$)<input id="kmrate" type="number" min="0" step=".01" value="3.00"></label>
+ <label>Espera por minuto (R$)<input id="waitrate" type="number" min="0" step=".01" value="0.00"></label>
+ </div><p class="notice">A espera começa a contar quando a velocidade GPS fica abaixo de aproximadamente 3,6 km/h. Defina a tarifa antes de iniciar.</p>
+</section>
+<section class="card"><b>Informações da corrida</b>
+ <div class="row"><span class="muted">Início</span><strong id="starttime">--:--:--</strong></div>
+ <div class="row"><span class="muted">Término</span><strong id="endtime">--:--:--</strong></div>
+ <div class="row"><span class="muted">GPS</span><strong id="gpsstate">Desconectado</strong></div>
+ <div class="row"><span class="muted">Velocidade</span><strong id="speed">-- km/h</strong></div>
+</section>
+<div class="actions">
+ <button id="start" class="green wide">▶ INICIAR CORRIDA</button>
+ <button id="pause" class="secondary" disabled>Ⅱ PAUSAR</button>
+ <button id="finish" class="red" disabled>■ FINALIZAR</button>
+</div>
+<p id="notice" class="notice" role="status">Permita o acesso à localização quando solicitado. O GPS requer HTTPS e pode ser limitado quando a tela está bloqueada.</p>
+<section class="card">
+ <b>🔐 Meu PIX</b>
+ <p class="notice">Cadastre a chave aleatória diretamente neste aparelho. Ela não é enviada para este aplicativo ou para esta conversa.</p>
+ <label>Chave PIX aleatória<input id="pixkey" type="password" autocomplete="off" placeholder="Cole sua chave aleatória"></label>
+ <label style="margin-top:10px">Nome do titular<input id="pixname" maxlength="25" placeholder="Nome do recebedor"></label>
+ <label style="margin-top:10px">Cidade do titular<input id="pixcity" maxlength="15" placeholder="Ex.: CAMPINAS"></label>
+ <button id="savepix" class="secondary" style="width:100%;margin-top:12px">🔒 SALVAR PIX NESTE APARELHO</button>
+ <div id="pixsaved" class="notice" style="margin-top:8px">PIX ainda não cadastrado.</div>
+</section>
+<section id="receipt" class="card hidden">
+ <b style="font-size:19px">Corrida finalizada</b>
+ <div class="row"><span class="muted">Distância</span><strong id="r-distance"></strong></div>
+ <div class="row"><span class="muted">Duração</span><strong id="r-duration"></strong></div>
+ <div class="row"><span class="muted">Tempo parado</span><strong id="r-wait"></strong></div>
+ <div class="row"><span class="muted">Tarifa por km</span><strong id="r-kmrate"></strong></div>
+ <div class="row"><span class="muted">Adicional de espera</span><strong id="r-waitfare"></strong></div>
+ <div class="row" style="border-top:1px solid var(--line);padding-top:12px"><b>TOTAL</b><strong id="r-total" class="total"></strong></div>
+ <div class="center" style="margin-top:12px"><b>Pagamento via PIX</b><div id="qr" style="margin-top:10px">QR Code será gerado aqui</div><p id="qrmsg" class="notice"></p></div>
+ <button id="copy" class="green" style="width:100%;margin-top:10px" disabled>COPIAR PIX COPIA E COLA</button>
+ <button id="share" class="secondary" style="width:100%;margin-top:8px">COMPARTILHAR RESUMO</button>
+ <button id="newtrip" class="green" style="width:100%;margin-top:8px">NOVA CORRIDA</button>
+</section>
+<section class="card"><b>📊 Histórico</b>
+ <div class="row"><span class="muted">Corridas concluídas</span><strong id="hcount">0</strong></div>
+ <div class="row"><span class="muted">Total acumulado</span><strong id="htotal">R$ 0,00</strong></div>
+ <div id="history" class="notice">Nenhuma corrida registrada.</div>
+ <button id="clearhistory" class="secondary" style="width:100%;margin-top:10px">Limpar histórico</button>
+</section>
+<p class="notice center">Ferramenta de cálculo para corridas particulares. QR Code não confirma pagamento. Confira o recebimento no aplicativo do seu banco antes de encerrar a cobrança.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+</body></html>
