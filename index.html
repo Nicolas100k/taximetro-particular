@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0b0b0b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Taxímetro Premium">
-  <title>Taxímetro Premium</title>
+  <meta name="apple-mobile-web-app-title" content="TAXÍMETRO NI TRANSPORTES">
+  <title>TAXÍMETRO NI TRANSPORTES</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -163,7 +163,7 @@
   <header class="topbar">
     <button class="menu-btn" id="menuOpen" aria-label="Abrir menu">☰</button>
     <div class="brand">
-      <strong>TAXÍMETRO PREMIUM</strong>
+      <strong>TAXÍMETRO NI TRANSPORTES</strong>
       <small>CONTROLE DE CORRIDAS</small>
     </div>
     <span class="gps-pill" id="gpsStatus">GPS desligado</span>
@@ -172,7 +172,7 @@
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer" id="drawer">
     <div class="drawer-head">
-      <strong>TAXÍMETRO PREMIUM</strong>
+      <strong>TAXÍMETRO NI TRANSPORTES</strong>
       <small>Seu controle de corridas</small>
     </div>
     <button class="nav-btn active" data-page="dashboard">⌂ &nbsp; Painel principal</button>
@@ -184,7 +184,7 @@
   <main>
     <section class="page active" id="page-dashboard">
       <div class="welcome">
-        <h1>Olá! 👋</h1>
+        <h1>Olá, NI TRANSPORTES! 👋</h1>
         <p>Acompanhe sua corrida em tempo real.</p>
       </div>
 
@@ -196,6 +196,12 @@
           <div class="stat"><strong id="timer">00:00:00</strong><span>Tempo</span></div>
           <div class="stat"><strong id="speed">0 km/h</strong><span>Velocidade</span></div>
         </div>
+      </div>
+
+      <div class="card map-card" id="mapCard">
+        <h2 class="section-title">Trajeto da corrida</h2>
+        <div id="tripMap" aria-label="Mapa do trajeto da corrida"></div>
+        <p class="hint">O mapa acompanha as posições recebidas pelo GPS enquanto a corrida estiver ativa.</p>
       </div>
 
       <div class="card">
@@ -294,7 +300,19 @@
     </section>
   </main>
 
+  <div class="qr-overlay" id="qrOverlay" aria-hidden="true">
+    <div class="qr-panel">
+      <h2>Corrida finalizada</h2>
+      <p class="muted">Apresente este QR Code para receber o pagamento via PIX.</p>
+      <div class="qr-value" id="qrFareValue">R$ 0,00</div>
+      <div id="pixQr"></div>
+      <p class="hint" id="qrPixStatus"></p>
+      <button class="btn btn-gold btn-wide" id="backToPanelBtn" type="button">VOLTAR AO PAINEL</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="./app.js"></script>
 </body>
 </html>
