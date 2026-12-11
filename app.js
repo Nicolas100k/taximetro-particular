@@ -38,6 +38,8 @@ let trip = {
   paused: false,
   distance: 0,
   waitSeconds: 0,
+  manualWaiting: false,
+  waitStartedAt: null,
   elapsedBefore: 0,
   startedAt: null,
   resumedAt: null,
@@ -80,7 +82,10 @@ function elapsedSeconds() {
 }
 
 function currentWaitSeconds() {
-  return Math.floor(trip.waitSeconds);
+  const liveWait = trip.manualWaiting && trip.active && !trip.paused && trip.waitStartedAt
+    ? Math.max(0, (Date.now() - trip.waitStartedAt) / 1000)
+    : 0;
+  return Math.floor(trip.waitSeconds + liveWait);
 }
 
 function currentFare() {
@@ -114,7 +119,8 @@ function persistActiveTrip() {
     active: true,
     paused: trip.paused,
     distance: trip.distance,
-    waitSeconds: trip.waitSeconds,
+    waitSeconds: currentWaitSeconds(),
+    manualWaiting: trip.manualWaiting,
     elapsedBefore: elapsedSeconds(),
     startedAt: trip.startedAt,
     resumedAt: trip.paused ? null : Date.now(),
@@ -147,6 +153,8 @@ function recoverActiveTrip() {
     paused: true,
     distance: Math.max(0, Number(saved.distance || 0)),
     waitSeconds: Math.max(0, Number(saved.waitSeconds || 0)),
+    manualWaiting: Boolean(saved.manualWaiting),
+    waitStartedAt: null,
     elapsedBefore: Math.max(0, recoveredElapsed),
     startedAt: saved.startedAt || new Date().toISOString(),
     resumedAt: null,
@@ -174,10 +182,13 @@ function render() {
   $('pauseBtn').disabled = !trip.active;
   $('finishBtn').disabled = !trip.active;
   $('pauseBtn').textContent = trip.paused ? '▶ Continuar' : 'Ⅱ Pausar';
+  $('waitBtn').disabled = !trip.active || trip.paused;
+  $('waitBtn').textContent = trip.manualWaiting ? '▶ Retomar deslocamento' : '⏱ Iniciar espera';
+  $('waitBtn').classList.toggle('waiting-active', trip.manualWaiting);
 
   $('tripStatus').textContent = !trip.active
     ? 'Aguardando início'
-    : trip.paused ? 'Pausada' : 'Em andamento';
+    : trip.paused ? 'Pausada' : trip.manualWaiting ? 'Aguardando passageiro' : 'Em andamento';
 
   $('rateKm').disabled = trip.active;
   $('rateWait').disabled = trip.active;
@@ -297,7 +308,7 @@ function handlePosition(position) {
     ? coords.speed * 3.6
     : null;
 
-  if (trip.lastPosition) {
+  if (trip.lastPosition && !trip.manualWaiting) {
     const meters = haversine(trip.lastPosition, coords);
     const seconds = Math.max(0, (now - trip.lastPosition.timestamp) / 1000);
 
@@ -385,6 +396,8 @@ function startTrip() {
   trip.paused = false;
   trip.distance = 0;
   trip.waitSeconds = 0;
+  trip.manualWaiting = false;
+  trip.waitStartedAt = null;
   trip.elapsedBefore = 0;
   trip.startedAt = new Date().toISOString();
   trip.resumedAt = Date.now();
@@ -410,6 +423,8 @@ function pauseTrip() {
 
   if (!trip.paused) {
     trip.elapsedBefore = elapsedSeconds();
+    trip.waitSeconds = currentWaitSeconds();
+    trip.waitStartedAt = null;
     trip.paused = true;
     trip.resumedAt = null;
     trip.lastPosition = null;
@@ -419,6 +434,7 @@ function pauseTrip() {
   } else {
     trip.paused = false;
     trip.resumedAt = Date.now();
+    if (trip.manualWaiting) trip.waitStartedAt = Date.now();
     trip.lastPosition = null;
     startGps();
     showToast('Corrida retomada.');
@@ -427,6 +443,28 @@ function pauseTrip() {
   persistActiveTrip();
   render();
 }
+
+function toggleManualWait() {
+  if (!trip.active || trip.paused) return;
+
+  if (trip.manualWaiting) {
+    trip.waitSeconds = currentWaitSeconds();
+    trip.manualWaiting = false;
+    trip.waitStartedAt = null;
+    trip.lastPosition = null;
+    showToast('Espera encerrada. Deslocamento retomado.');
+  } else {
+    trip.manualWaiting = true;
+    trip.waitStartedAt = Date.now();
+    trip.lastPosition = null;
+    trip.speed = 0;
+    showToast('Tempo de espera iniciado.');
+  }
+
+  persistActiveTrip();
+  render();
+}
+
 function finishTrip() {
   if (!trip.active) return;
 
@@ -457,6 +495,8 @@ function finishTrip() {
   trip.paused = false;
   trip.distance = 0;
   trip.waitSeconds = 0;
+  trip.manualWaiting = false;
+  trip.waitStartedAt = null;
   trip.elapsedBefore = 0;
   trip.startedAt = null;
   trip.resumedAt = null;
@@ -487,7 +527,6 @@ function showPixForTrip(record) {
   value.textContent = money(record.fare);
   status.textContent = '';
   lastQrPayload = '';
-
   // Evita deixar disponível um botão de cópia de uma corrida anterior.
   const oldCopyButton = $('copyPixCodeBtn');
   if (oldCopyButton) oldCopyButton.remove();
@@ -637,12 +676,15 @@ function renderHistory() {
       : date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
     return `
-      <div class="list-item">
-        <div>
-          <strong>${dateText}</strong>
-          <small>${Number(item.distance || 0).toFixed(2).replace('.', ',')} km · ${formatClock(item.duration || 0)}</small>
+      <div class="history-entry">
+        <div class="history-entry-main">
+          <div>
+            <strong>${dateText}</strong>
+            <small>${Number(item.distance || 0).toFixed(2).replace('.', ',')} km · ${formatClock(item.duration || 0)} · Espera ${formatMinutes(item.waitSeconds || 0)}</small>
+          </div>
+          <b>${money(item.fare)}</b>
         </div>
-        <b>${money(item.fare)}</b>
+        <button class="btn btn-red btn-delete-trip" type="button" data-delete-trip="${Number(item.id)}">Excluir corrida</button>
       </div>
     `;
   }).join('');
@@ -708,6 +750,7 @@ function savePix() {
   $('pixSavedStatus').textContent = 'Chave PIX salva neste navegador.';
   showToast('Configuração PIX salva!');
 }
+
 function renderNotificationStatus() {
   const status = $('notificationStatus');
   if (!status) return;
@@ -773,6 +816,57 @@ function exportHistory() {
   URL.revokeObjectURL(url);
 }
 
+async function hashAdminPin(pin) {
+  const bytes = new TextEncoder().encode(String(pin));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, '0')).join('');
+}
+
+async function authorizeAdmin() {
+  if (!window.crypto || !crypto.subtle) {
+    showToast('Não foi possível validar o PIN neste navegador.');
+    return false;
+  }
+
+  let savedHash = localStorage.getItem('taxi_admin_pin_hash');
+  if (!savedHash) {
+    const first = window.prompt('Crie um PIN numérico de 4 a 8 dígitos para acessar a Administração:');
+    if (first === null) return false;
+    if (!/^\d{4,8}$/.test(first)) {
+      showToast('O PIN deve ter de 4 a 8 números.');
+      return false;
+    }
+    const confirmation = window.prompt('Digite novamente o PIN para confirmar:');
+    if (confirmation !== first) {
+      showToast('Os PINs não conferem. Tente novamente.');
+      return false;
+    }
+    savedHash = await hashAdminPin(first);
+    localStorage.setItem('taxi_admin_pin_hash', savedHash);
+    showToast('PIN administrativo cadastrado.');
+    return true;
+  }
+
+  const entered = window.prompt('Digite o PIN da Administração:');
+  if (entered === null) return false;
+  const enteredHash = await hashAdminPin(entered);
+  if (enteredHash !== savedHash) {
+    showToast('PIN incorreto.');
+    return false;
+  }
+  return true;
+}
+
+function deleteTripRecord(id) {
+  const item = history.find(entry => Number(entry.id) === Number(id));
+  if (!item) return;
+  if (!window.confirm('Deseja excluir esta corrida do histórico? Esta ação não pode ser desfeita.')) return;
+  history = history.filter(entry => Number(entry.id) !== Number(id));
+  saveHistory();
+  renderHistory();
+  showToast('Corrida excluída do histórico.');
+}
+
 function navigate(page) {
   document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
@@ -784,6 +878,7 @@ function navigate(page) {
   if (nav) nav.classList.add('active');
 
   closeDrawer();
+  if (page !== 'history') window.adminUnlocked = false;
   if (page === 'history') renderHistory();
   if (page === 'settings') loadSettings();
 
@@ -819,11 +914,24 @@ $('menuOpen').addEventListener('click', openDrawer);
 $('drawerBackdrop').addEventListener('click', closeDrawer);
 
 document.querySelectorAll('.nav-btn').forEach(button => {
-  button.addEventListener('click', () => navigate(button.dataset.page));
+  button.addEventListener('click', async () => {
+    const page = button.dataset.page;
+    if (page === 'history') {
+      if (await authorizeAdmin()) { window.adminUnlocked = true; navigate('history'); }
+      return;
+    }
+    navigate(page);
+  });
+});
+
+$('historyList').addEventListener('click', event => {
+  const button = event.target.closest('[data-delete-trip]');
+  if (button) deleteTripRecord(button.dataset.deleteTrip);
 });
 
 $('startBtn').addEventListener('click', startTrip);
 $('pauseBtn').addEventListener('click', pauseTrip);
+$('waitBtn').addEventListener('click', toggleManualWait);
 $('finishBtn').addEventListener('click', finishTrip);
 $('saveRatesBtn').addEventListener('click', saveRates);
 $('savePixBtn').addEventListener('click', savePix);
