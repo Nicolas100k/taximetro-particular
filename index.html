@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="TAXÍMETRO NI TRANSPORTES">
   <title>TAXÍMETRO NI TRANSPORTES</title>
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -93,6 +94,14 @@
     .btn-gold { background:linear-gradient(135deg,var(--gold2),var(--gold));color:#17120a; }
     .btn-dark { background:#252525;border:1px solid #39332a;color:var(--text); }
     .btn-red { background:#492020;color:#ffdada;border:1px solid #713333; }
+    .btn-wait { background:#3b3018;color:#f2d58a;border:1px solid #80652c; }
+    .btn-wait.waiting-active { background:#17432f;color:#b8f2d4;border-color:#287b53; }
+    .history-entry { padding:13px 0;border-bottom:1px solid var(--line); }
+    .history-entry-main { display:flex;justify-content:space-between;align-items:center;gap:12px; }
+    .history-entry-main strong { display:block;font-size:14px; }
+    .history-entry-main small { display:block;color:var(--muted);font-size:11px;margin-top:5px; }
+    .history-entry-main b { color:var(--gold2);white-space:nowrap; }
+    .btn-delete-trip { padding:7px 10px;font-size:11px;margin-top:9px; }
     .btn-wide { width:100%;margin-top:10px; }
     .hint { color:var(--muted);font-size:12px;line-height:1.5;margin:12px 2px 0; }
     .field { margin:13px 0; }
@@ -227,7 +236,7 @@
       <small>Seu controle de corridas</small>
     </div>
     <button class="nav-btn active" data-page="dashboard">⌂ &nbsp; Painel principal</button>
-    <button class="nav-btn" data-page="history">▤ &nbsp; Histórico de corridas</button>
+    <button class="nav-btn" data-page="history">♙ &nbsp; Administração</button>
     <button class="nav-btn" data-page="settings">⚙ &nbsp; Configurações</button>
     <button class="nav-btn" data-page="notifications">♧ &nbsp; Notificações</button>
   </aside>
@@ -268,23 +277,26 @@
         <div class="actions">
           <button class="btn btn-gold" id="startBtn">▶ Iniciar corrida</button>
           <button class="btn btn-dark" id="pauseBtn" disabled>Ⅱ Pausar</button>
+          <button class="btn btn-wait" id="waitBtn" disabled>⏱ Iniciar espera</button>
         </div>
         <button class="btn btn-red btn-wide" id="finishBtn" disabled>■ Finalizar corrida</button>
-        <p class="hint">Mantenha o GPS permitido durante a corrida. O Safari pode suspender o GPS quando o iPhone bloqueia a tela; não há garantia de rastreamento contínuo em segundo plano.</p>
+        <p class="hint">Use “Iniciar espera” quando o passageiro solicitar uma parada. O taxímetro deixa de somar distância enquanto o cronômetro de espera roda. Toque novamente para retomar o deslocamento.
+        <br><br>Mantenha o GPS permitido durante a corrida. O Safari pode suspender o GPS quando o iPhone bloqueia a tela; não há garantia de rastreamento contínuo em segundo plano.</p>
       </div>
     </section>
 
     <section class="page" id="page-history">
       <div class="welcome">
-        <h1>Histórico</h1>
-        <p>Consulte suas corridas finalizadas.</p>
+        <h1>Administração</h1>
+        <p>Área administrativa protegida por PIN. Consulte e exclua corridas registradas neste aparelho.</p>
       </div>
       <div class="card">
         <div class="switch-row">
-          <h2 class="section-title">Corridas registradas</h2>
+          <h2 class="section-title">Histórico de corridas</h2>
           <button class="btn btn-dark" id="exportHistoryBtn" style="padding:9px 11px;font-size:11px">Exportar</button>
         </div>
         <div id="historyList"></div>
+        <p class="hint">O PIN é armazenado neste navegador. Ele protege o acesso pela interface, mas não substitui autenticação em servidor.</p>
       </div>
     </section>
 
