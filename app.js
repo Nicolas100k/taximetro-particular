@@ -427,3 +427,439 @@ function pauseTrip() {
   persistActiveTrip();
   render();
 }
+function finishTrip() {
+  if (!trip.active) return;
+
+  const totalSeconds = elapsedSeconds();
+  const totalWait = currentWaitSeconds();
+  const totalDistance = trip.distance;
+  const totalFare = currentFare();
+
+  const record = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    distance: totalDistance,
+    duration: totalSeconds,
+    waitSeconds: totalWait,
+    rateKm: Number(settings.rateKm || 0),
+    rateWait: Number(settings.rateWait || 0),
+    fare: totalFare
+  };
+
+  history.unshift(record);
+  saveHistory();
+
+  stopGps();
+  clearInterval(timerInterval);
+  timerInterval = null;
+
+  trip.active = false;
+  trip.paused = false;
+  trip.distance = 0;
+  trip.waitSeconds = 0;
+  trip.elapsedBefore = 0;
+  trip.startedAt = null;
+  trip.resumedAt = null;
+  trip.lastPosition = null;
+  trip.speed = 0;
+  trip.routePoints = [];
+  localStorage.removeItem(STORAGE.activeTrip);
+
+  render();
+  renderHistory();
+  showToast('Corrida finalizada e salva!');
+
+  showPixForTrip(record);
+}
+
+function showPixForTrip(record) {
+  const overlay = $('qrOverlay');
+  const qr = $('pixQr');
+  const status = $('qrPixStatus');
+  const value = $('qrFareValue');
+
+  if (!overlay || !qr || !status || !value) {
+    showToast('Corrida salva no histórico.');
+    return;
+  }
+
+  qr.innerHTML = '';
+  value.textContent = money(record.fare);
+  status.textContent = '';
+  lastQrPayload = '';
+
+  // Evita deixar disponível um botão de cópia de uma corrida anterior.
+  const oldCopyButton = $('copyPixCodeBtn');
+  if (oldCopyButton) oldCopyButton.remove();
+
+  if (!pixConfig || !pixConfig.key || !pixConfig.name) {
+    status.textContent = 'Corrida salva! Para gerar o QR Code, cadastre sua chave PIX nas configurações.';
+  } else if (typeof QRCode === 'undefined') {
+    status.textContent = 'Não foi possível carregar o gerador de QR Code. Verifique sua conexão com a internet.';
+  } else {
+    try {
+      lastQrPayload = buildPixPayload(record.fare);
+      new QRCode(qr, {
+        text: lastQrPayload,
+        width: 230,
+        height: 230,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      status.textContent = 'Escaneie o QR Code pelo aplicativo do banco ou copie o código PIX.';
+      addCopyPixButton();
+    } catch (error) {
+      console.error('Erro ao gerar QR Code:', error);
+      status.textContent = 'Não foi possível gerar o QR Code desta corrida.';
+    }
+  }
+
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+}
+
+function addCopyPixButton() {
+  const panel = document.querySelector('.qr-panel');
+  if (!panel || $('copyPixCodeBtn')) return;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'copyPixCodeBtn';
+  button.className = 'btn btn-dark btn-wide';
+  button.textContent = 'COPIAR CÓDIGO PIX';
+  button.addEventListener('click', async () => {
+    if (!lastQrPayload) return;
+    try {
+      await navigator.clipboard.writeText(lastQrPayload);
+      showToast('Código PIX copiado!');
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = lastQrPayload;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Código PIX copiado!');
+      } catch {
+        showToast('Não foi possível copiar automaticamente.');
+      }
+      textarea.remove();
+    }
+  });
+
+  const backButton = $('backToPanelBtn');
+  panel.insertBefore(button, backButton);
+}
+
+function closePixScreen() {
+  const overlay = $('qrOverlay');
+  if (overlay) {
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+  navigate('dashboard');
+}
+
+function crc16(payload) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < payload.length; i++) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+      crc &= 0xFFFF;
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function emvField(id, value) {
+  const text = String(value);
+  return id + String(text.length).padStart(2, '0') + text;
+}
+
+function normalizePixText(value, maxLength) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9 $%*+\-./:]/g, '')
+    .trim()
+    .toUpperCase()
+    .slice(0, maxLength);
+}
+
+function buildPixPayload(amount) {
+  const key = String(pixConfig.key || '').trim();
+  const name = normalizePixText(pixConfig.name, 25);
+  const city = normalizePixText(pixConfig.city || 'BRASIL', 15);
+
+  const gui = emvField('00', 'BR.GOV.BCB.PIX');
+  const pixKey = emvField('01', key);
+  const merchantAccount = emvField('26', gui + pixKey);
+  const merchantCategory = emvField('52', '0000');
+  const currency = emvField('53', '986');
+  const transactionAmount = emvField('54', Number(amount).toFixed(2));
+  const country = emvField('58', 'BR');
+  const merchantName = emvField('59', name);
+  const merchantCity = emvField('60', city);
+  const txid = emvField('05', '***');
+  const additionalData = emvField('62', txid);
+
+  const payload =
+    emvField('00', '01') +
+    emvField('01', '12') +
+    merchantAccount +
+    merchantCategory +
+    currency +
+    transactionAmount +
+    country +
+    merchantName +
+    merchantCity +
+    additionalData +
+    '6304';
+
+  return payload + crc16(payload);
+}
+
+function renderHistory() {
+  const container = $('historyList');
+  if (!container) return;
+
+  if (!history.length) {
+    container.innerHTML = '<div class="empty">Nenhuma corrida registrada ainda.</div>';
+    return;
+  }
+
+  container.innerHTML = history.map(item => {
+    const date = item.date ? new Date(item.date) : new Date(item.id || Date.now());
+    const dateText = Number.isNaN(date.getTime())
+      ? 'Data não disponível'
+      : date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+    return `
+      <div class="list-item">
+        <div>
+          <strong>${dateText}</strong>
+          <small>${Number(item.distance || 0).toFixed(2).replace('.', ',')} km · ${formatClock(item.duration || 0)}</small>
+        </div>
+        <b>${money(item.fare)}</b>
+      </div>
+    `;
+  }).join('');
+}
+
+function loadSettings() {
+  $('rateKm').value = Number(settings.rateKm ?? 3.50).toFixed(2);
+  $('rateWait').value = Number(settings.rateWait ?? 0.50).toFixed(2);
+
+  $('pixName').value = pixConfig.name || '';
+  $('pixCity').value = pixConfig.city || '';
+  $('pixKey').value = '';
+
+  $('pixSavedStatus').textContent = pixConfig.key
+    ? 'Existe uma chave PIX salva neste navegador. Digite uma nova chave somente se desejar substituí-la.'
+    : 'Nenhuma chave PIX cadastrada neste navegador.';
+
+  renderNotificationStatus();
+  render();
+}
+
+function saveRates() {
+  const km = Number($('rateKm').value);
+  const wait = Number($('rateWait').value);
+
+  if (!Number.isFinite(km) || km < 0 || !Number.isFinite(wait) || wait < 0) {
+    showToast('Informe valores válidos para as tarifas.');
+    return;
+  }
+
+  settings.rateKm = km;
+  settings.rateWait = wait;
+  saveSettings();
+  render();
+  showToast('Tarifas salvas!');
+}
+
+function savePix() {
+  const name = $('pixName').value.trim();
+  const city = $('pixCity').value.trim();
+  const newKey = $('pixKey').value.trim();
+
+  if (!name || !city) {
+    showToast('Preencha o nome e a cidade do recebedor.');
+    return;
+  }
+
+  const key = newKey || pixConfig.key;
+  if (!key) {
+    showToast('Digite sua chave PIX.');
+    return;
+  }
+
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(key)) {
+    showToast('A chave aleatória deve estar no formato UUID.');
+    return;
+  }
+
+  pixConfig = { key, name, city };
+  localStorage.setItem(STORAGE.pix, JSON.stringify(pixConfig));
+  $('pixKey').value = '';
+  $('pixSavedStatus').textContent = 'Chave PIX salva neste navegador.';
+  showToast('Configuração PIX salva!');
+}
+function renderNotificationStatus() {
+  const status = $('notificationStatus');
+  if (!status) return;
+
+  if (!('Notification' in window)) {
+    status.textContent = 'Este navegador não oferece suporte a notificações.';
+    return;
+  }
+
+  const permission = Notification.permission;
+  status.textContent = permission === 'granted'
+    ? 'Notificações permitidas neste navegador.'
+    : permission === 'denied'
+      ? 'Notificações bloqueadas nas configurações do navegador.'
+      : 'Permissão ainda não solicitada.';
+}
+
+async function enableNotifications() {
+  if (!('Notification' in window)) {
+    showToast('Notificações não suportadas neste navegador.');
+    renderNotificationStatus();
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+    renderNotificationStatus();
+    showToast(permission === 'granted'
+      ? 'Notificações autorizadas!'
+      : 'Permissão de notificações não concedida.');
+  } catch {
+    showToast('Não foi possível solicitar a permissão.');
+  }
+}
+
+function exportHistory() {
+  if (!history.length) {
+    showToast('Não há corridas para exportar.');
+    return;
+  }
+
+  const rows = [
+    ['Data', 'Distância (km)', 'Duração (segundos)', 'Espera (segundos)', 'Valor (R$)'],
+    ...history.map(item => [
+      item.date || '',
+      item.distance || 0,
+      item.duration || 0,
+      item.waitSeconds || 0,
+      Number(item.fare || 0).toFixed(2)
+    ])
+  ];
+
+  const csv = rows.map(row => row.map(value =>
+    `"${String(value).replace(/"/g, '""')}"`
+  ).join(';')).join('\n');
+
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'historico-taximetro.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+
+  const target = $('page-' + page);
+  if (target) target.classList.add('active');
+
+  const nav = document.querySelector(`.nav-btn[data-page="${page}"]`);
+  if (nav) nav.classList.add('active');
+
+  closeDrawer();
+  if (page === 'history') renderHistory();
+  if (page === 'settings') loadSettings();
+
+  if (page === 'dashboard' && trip.active) {
+    initializeMap();
+    setTimeout(() => {
+      if (tripMap) tripMap.invalidateSize();
+    }, 120);
+  }
+}
+
+function openDrawer() {
+  $('drawer').classList.add('open');
+  $('drawerBackdrop').classList.add('open');
+}
+
+function closeDrawer() {
+  $('drawer').classList.remove('open');
+  $('drawerBackdrop').classList.remove('open');
+}
+
+function refreshAfterVisibility() {
+  if (document.visibilityState === 'visible') {
+    render();
+    if (trip.active && !trip.paused && trip.watchId === null) {
+      startGps();
+    }
+  }
+}
+
+/* Eventos da interface */
+$('menuOpen').addEventListener('click', openDrawer);
+$('drawerBackdrop').addEventListener('click', closeDrawer);
+
+document.querySelectorAll('.nav-btn').forEach(button => {
+  button.addEventListener('click', () => navigate(button.dataset.page));
+});
+
+$('startBtn').addEventListener('click', startTrip);
+$('pauseBtn').addEventListener('click', pauseTrip);
+$('finishBtn').addEventListener('click', finishTrip);
+$('saveRatesBtn').addEventListener('click', saveRates);
+$('savePixBtn').addEventListener('click', savePix);
+$('enableNotificationsBtn').addEventListener('click', enableNotifications);
+$('exportHistoryBtn').addEventListener('click', exportHistory);
+
+if ($('backToPanelBtn')) {
+  $('backToPanelBtn').addEventListener('click', closePixScreen);
+}
+
+document.addEventListener('visibilitychange', refreshAfterVisibility);
+window.addEventListener('pageshow', refreshAfterVisibility);
+
+window.addEventListener('pagehide', () => {
+  persistActiveTrip();
+});
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(error => console.warn('Falha ao registrar Service Worker:', error));
+  });
+}
+
+/* Inicialização */
+const recovered = recoverActiveTrip();
+loadSettings();
+renderHistory();
+
+if (recovered) {
+  startTimer();
+  render();
+  showToast('Corrida recuperada e pausada. Toque em Continuar para retomar.');
+  if (trip.routePoints.length) {
+    initializeMap();
+    const last = trip.routePoints[trip.routePoints.length - 1];
+    updateMapPosition(last);
+  }
+}
